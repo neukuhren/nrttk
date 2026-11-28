@@ -1,0 +1,206 @@
+{
+  "machineType": "stacker",
+  "displayName": "Ричтрак / штабелёр (НРТТК)",
+  "version": "1.1.0",
+  "geometryGenerator": "stacker_v1",
+  "targetFields": [
+    {
+      "column": "capacity_kg",
+      "labelRu": "Грузоподъёмность",
+      "labelEn": "Load capacity",
+      "unitRu": "кг",
+      "default": 1800
+    },
+    {
+      "column": "autonomy_h",
+      "labelRu": "Автономность",
+      "labelEn": "Autonomy",
+      "unitRu": "ч",
+      "default": 8
+    },
+    {
+      "column": "cycle_time_s",
+      "labelRu": "Длительность цикла",
+      "labelEn": "Cycle time",
+      "unitRu": "с",
+      "default": 58
+    },
+    {
+      "column": "budget_mln_rub",
+      "labelRu": "Бюджет проекта",
+      "labelEn": "Project budget",
+      "unitRu": "млн руб.",
+      "default": 2.0
+    }
+  ],
+  "rankingFields": [
+    { "column": "capacity_kg", "weight": 0.25, "inverse": false },
+    { "column": "autonomy_h", "weight": 0.2, "inverse": false },
+    { "column": "cycle_time_s", "weight": 0.2, "inverse": true },
+    { "column": "cost_mln_rub", "weight": 0.15, "inverseCost": true },
+    { "column": "reliability_index", "weight": 0.1, "inverse": false },
+    { "column": "operability_index", "weight": 0.1, "inverse": false }
+  ],
+  "filterRules": [
+    {
+      "id": "min_capacity",
+      "column": "capacity_kg",
+      "op": ">=",
+      "source": "target",
+      "targetField": "capacity_kg",
+      "messageRu": "Грузоподъёмность кандидата ниже требуемой"
+    },
+    {
+      "id": "min_autonomy",
+      "column": "autonomy_h",
+      "op": ">=",
+      "source": "target",
+      "targetField": "autonomy_h",
+      "messageRu": "Автономность кандидата ниже требуемой"
+    },
+    {
+      "id": "max_cost",
+      "column": "cost_mln_rub",
+      "op": "<=",
+      "source": "target",
+      "targetField": "budget_mln_rub",
+      "messageRu": "Стоимость кандидата превышает бюджет"
+    }
+  ],
+  "databaseRequiredColumns": [
+    "row_id",
+    "name",
+    "capacity_kg",
+    "productivity_op_per_h",
+    "speed_kmh",
+    "lift_speed_ms",
+    "cycle_time_s",
+    "autonomy_h",
+    "cost_mln_rub",
+    "source",
+    "reliability_index",
+    "operability_index",
+    "lift_height_mm",
+    "power_kw",
+    "mast_height_mm",
+    "fork_length_mm",
+    "body_length_mm",
+    "body_width_mm"
+  ],
+  "extrapolation": {
+    "nnMinRows": 50,
+    "nnInputs": [
+      "capacity_kg",
+      "autonomy_h",
+      "lift_height_mm",
+      "speed_kmh",
+      "power_kw"
+    ],
+    "nnOutputs": [
+      "cycle_time_s",
+      "reliability_index",
+      "operability_index",
+      "cost_mln_rub"
+    ],
+    "geometryColumns": [
+      "mast_height_mm",
+      "fork_length_mm",
+      "body_length_mm",
+      "body_width_mm"
+    ],
+    "linearNumericColumns": [
+      "productivity_op_per_h",
+      "speed_kmh",
+      "lift_speed_ms",
+      "cycle_time_s",
+      "autonomy_h",
+      "cost_mln_rub",
+      "reliability_index",
+      "operability_index",
+      "lift_height_mm",
+      "power_kw"
+    ],
+    "imputeStrategy": "median"
+  },
+  "compareMetrics": [
+    {
+      "column": "capacity_kg",
+      "labelRu": "Грузоподъёмность, кг"
+    },
+    {
+      "column": "autonomy_h",
+      "labelRu": "Автономность, ч"
+    },
+    {
+      "column": "cycle_time_s",
+      "labelRu": "Цикл, с"
+    },
+    {
+      "column": "cost_mln_rub",
+      "labelRu": "Стоимость, млн руб."
+    },
+    {
+      "column": "reliability_index",
+      "labelRu": "Надёжность"
+    },
+    {
+      "column": "operability_index",
+      "labelRu": "Работоспособность"
+    },
+    {
+      "column": "productivity_op_per_h",
+      "labelRu": "Производительность, оп/ч"
+    },
+    {
+      "column": "speed_kmh",
+      "labelRu": "Скорость движения, км/ч"
+    }
+  ],
+  "modernization": [
+    {
+      "id": "engine_upgrade",
+      "title": "Модернизация силового агрегата (+10% к КПД)",
+      "deltaPercent": 10,
+      "affectsColumns": ["autonomy_h", "cycle_time_s"]
+    },
+    {
+      "id": "drive_inverter",
+      "title": "Инверторный привод подъёма",
+      "deltaPercent": 5,
+      "affectsColumns": ["cycle_time_s", "reliability_index"]
+    },
+    {
+      "id": "lifepo4_sc",
+      "title": "LiFePO₄ + суперконденсаторы",
+      "deltaPercent": 15,
+      "affectsColumns": ["autonomy_h", "cost_mln_rub"]
+    },
+    {
+      "id": "fork_spread",
+      "title": "Уширение вил (геометрия)",
+      "deltaPercent": 0,
+      "affectsColumns": ["fork_length_mm", "body_width_mm"]
+    }
+  ],
+  "plotLabels": {
+    "candidatesTitleRu": "Метрики кандидатов (рис. 4.2)",
+    "compareTitleRu": "Новое ТС vs аналог (рис. 32–34)",
+    "nnDiagnosticsTitleRu": "Диагностика НН (рис. 4.3)",
+    "linearModeHintRu": "Менее 50 строк в БД — линейная экстраполяция",
+    "nnModeHintRu": "50 и более строк — обучение MLP"
+  },
+  "lang": {
+    "ru": {
+      "appTitle": "НРТТК — проектирование штабелёра",
+      "loadDatabase": "Загрузить БД",
+      "loadProfile": "Загрузить профиль",
+      "calculate": "Рассчитать"
+    },
+    "en": {
+      "appTitle": "NRTKK stacker design",
+      "loadDatabase": "Load database",
+      "loadProfile": "Load profile",
+      "calculate": "Calculate"
+    }
+  }
+}
