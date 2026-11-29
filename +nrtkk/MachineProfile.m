@@ -17,6 +17,7 @@ classdef MachineProfile
             raw = fileread(jsonPath);
             obj.data = jsondecode(raw);
             obj.filePath = char(jsonPath);
+            obj.data = obj.normalizeProfileData(obj.data);
             obj.validateStructure();
         end
 
@@ -66,6 +67,81 @@ classdef MachineProfile
             else
                 mode = "linear";
             end
+        end
+    end
+
+    methods (Access = private)
+        function data = normalizeProfileData(~, data)
+            % После jsondecode (R2025b) массивы объектов могут быть cell или struct-столбцы.
+            arrayFields = {'targetFields', 'rankingFields', 'filterRules', ...
+                'compareMetrics', 'modernization'};
+            for i = 1:numel(arrayFields)
+                f = arrayFields{i};
+                if isfield(data, f)
+                    data.(f) = nrtkk.MachineProfile.normalizeObjectArray(data.(f));
+                end
+            end
+            if isfield(data, 'databaseRequiredColumns') && ~iscell(data.databaseRequiredColumns)
+                data.databaseRequiredColumns = cellstr(string(data.databaseRequiredColumns));
+            end
+            ex = data.extrapolation;
+            listFields = {'nnInputs', 'nnOutputs', 'geometryColumns', 'linearNumericColumns'};
+            for i = 1:numel(listFields)
+                lf = listFields{i};
+                if isfield(ex, lf) && ~iscell(ex.(lf))
+                    ex.(lf) = cellstr(string(ex.(lf)));
+                end
+            end
+            data.extrapolation = ex;
+        end
+    end
+
+    methods (Static)
+        function arr = normalizeObjectArray(raw)
+            if isempty(raw)
+                arr = struct.empty(0, 1);
+                return;
+            end
+            if iscell(raw)
+                if ~all(cellfun(@isstruct, raw(:)))
+                    error('MachineProfile:BadJSONArray', ...
+                        'Ожидался cell из struct в JSON-массиве объектов.');
+                end
+                raw = raw(:);
+                arr = vertcat(raw{:});
+                return;
+            end
+            if ~isstruct(raw)
+                error('MachineProfile:BadJSONArray', ...
+                    'Ожидался struct или cell в JSON-массиве объектов.');
+            end
+            if numel(raw) > 1
+                arr = raw(:);
+                return;
+            end
+            fn = fieldnames(raw);
+            lens = cellfun(@(f) numel(raw.(f)), fn);
+            if all(lens <= 1)
+                arr = raw;
+                return;
+            end
+            n = max(lens);
+            arr(n) = struct();
+            for k = 1:n
+                for f = 1:numel(fn)
+                    fname = fn{f};
+                    val = raw.(fname);
+                    if numel(val) < k
+                        continue;
+                    end
+                    if iscell(val)
+                        arr(k).(fname) = val{k};
+                    else
+                        arr(k).(fname) = val(k);
+                    end
+                end
+            end
+            arr = arr(:);
         end
     end
 end

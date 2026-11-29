@@ -37,7 +37,7 @@
     { "column": "capacity_kg", "weight": 0.25, "inverse": false },
     { "column": "autonomy_h", "weight": 0.2, "inverse": false },
     { "column": "cycle_time_s", "weight": 0.2, "inverse": true },
-    { "column": "cost_mln_rub", "weight": 0.15, "inverseCost": true },
+    { "column": "cost_mln_rub", "weight": 0.15, "inverse": false, "inverseCost": true },
     { "column": "reliability_index", "weight": 0.1, "inverse": false },
     { "column": "operability_index", "weight": 0.1, "inverse": false }
   ],
