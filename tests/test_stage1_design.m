@@ -1,7 +1,7 @@
 % TEST_STAGE1_DESIGN — batch-тест этапа 1 без GUI.
 function test_stage1_design()
     rootDir = fileparts(fileparts(mfilename('fullpath')));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     dbPath = fullfile(rootDir, 'data', 'stacker_database.csv');
     profilePath = fullfile(rootDir, 'profiles', 'stacker.json');

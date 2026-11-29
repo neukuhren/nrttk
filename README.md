@@ -6,12 +6,15 @@
 
 ## Запуск GUI (основной сценарий)
 
+Перейдите в **корень репозитория** (папка с `run_smoke_test.m`, `profiles`, `tests`, `+nrtkk`). В Command Window **один раз за сессию**:
+
 ```matlab
-cd('C:\path\to\nrttk-matlab')
+cd('C:\path\to\nrttk')   % корень репо
+addpath(genpath(pwd))
 create_NRTKK_GUI
 ```
 
-Добавьте корень проекта в **MATLAB Path** (Home → Set Path → Add with Subfolders). Подробный сценарий шагов 1–8 — в [`docs/user-workflow.md`](docs/user-workflow.md).
+Альтернатива: **Home → Set Path → Add with Subfolders** — укажите тот же корень (с подпапками). Подробный сценарий шагов 1–8 — в [`docs/user-workflow.md`](docs/user-workflow.md).
 
 ## Структура проекта
 
@@ -36,10 +39,11 @@ create_NRTKK_GUI
 ## Быстрый старт (проверка)
 
 1. Скопируйте папку `nrttk-matlab` на локальный ПК.
-2. В MATLAB:
+2. В MATLAB (из корня репо, после `addpath(genpath(pwd))` — см. выше):
 
    ```matlab
-   cd('C:\path\to\nrttk-matlab')
+   cd('C:\path\to\nrttk')
+   addpath(genpath(pwd))
    run_smoke_test
    ```
 

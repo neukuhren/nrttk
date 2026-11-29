@@ -2,7 +2,7 @@
 
 function test_stage4_geometry()
     rootDir = fileparts(fileparts(mfilename('fullpath')));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     assert(exist(fullfile(rootDir, '+nrtkk', 'StackerGeometry3D.m'), 'file') == 2, ...
         'Нет StackerGeometry3D.m');

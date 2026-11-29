@@ -2,7 +2,7 @@
 
 function test_stage5_acceptance()
     rootDir = fileparts(fileparts(mfilename('fullpath')));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     mustExist = { ...
         fullfile(rootDir, '+nrtkk', 'plotCandidateMetrics.m'), ...

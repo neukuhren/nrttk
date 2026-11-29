@@ -1,7 +1,7 @@
 % TEST_STAGE2_NN — проверка MLP, NeuralExtrapolator и диагностики (без GUI).
 function test_stage2_nn()
     rootDir = fileparts(fileparts(mfilename('fullpath')));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     dbPath = fullfile(rootDir, 'data', 'stacker_database.csv');
     profilePath = fullfile(rootDir, 'profiles', 'stacker.json');

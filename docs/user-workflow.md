@@ -4,12 +4,15 @@
 
 ## Запуск
 
+Корень репозитория — папка с `run_smoke_test.m`, `profiles`, `tests`, `+nrtkk`. В Command Window один раз за сессию:
+
 ```matlab
-cd('C:\path\to\nrttk-matlab')
+cd('C:\path\to\nrttk')
+addpath(genpath(pwd))
 create_NRTKK_GUI
 ```
 
-Путь проекта добавьте через **Set Path → Add with Subfolders** (см. `README.md`).
+Либо **Set Path → Add with Subfolders** на тот же корень (с подпапками); см. `README.md`.
 
 ## Шаги
 
@@ -48,6 +51,8 @@ create_NRTKK_GUI
 См. [`kompas-import.md`](kompas-import.md): импорт STL, масштаб в мм, ручные чертежи в v25.
 
 ## Проверка без GUI
+
+Из корня репо (после `addpath(genpath(pwd))`):
 
 ```matlab
 run_smoke_test

@@ -4,7 +4,7 @@
 
 function run_smoke_test()
     rootDir = fileparts(mfilename('fullpath'));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     profilePath = fullfile(rootDir, 'profiles', 'stacker.json');
     dbPath = fullfile(rootDir, 'data', 'stacker_database.csv');

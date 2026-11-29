@@ -2,7 +2,7 @@
 
 function test_stage3_gui_callbacks()
     rootDir = fileparts(fileparts(mfilename('fullpath')));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     guiPath = fullfile(rootDir, 'create_NRTKK_GUI.m');
     assert(exist(guiPath, 'file') == 2, 'Нет create_NRTKK_GUI.m');

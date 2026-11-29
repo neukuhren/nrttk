@@ -4,7 +4,7 @@ function create_NRTKK_GUI()
 % Панель 3D: геометрия из экстраполяции + ручная правка, STL (мм).
 
     rootDir = fileparts(mfilename('fullpath'));
-    addpath(rootDir);
+    addpath(genpath(rootDir));
 
     profilePath = fullfile(rootDir, 'profiles', 'stacker.json');
     prof = nrtkk.MachineProfile(profilePath);
