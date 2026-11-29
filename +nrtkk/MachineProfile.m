@@ -108,7 +108,7 @@ classdef MachineProfile
                         'Ожидался cell из struct в JSON-массиве объектов.');
                 end
                 raw = raw(:);
-                arr = vertcat(raw{:});
+                arr = nrtkk.MachineProfile.mergeCellStructs(raw);
                 return;
             end
             if ~isstruct(raw)
@@ -138,6 +138,28 @@ classdef MachineProfile
                         arr(k).(fname) = val{k};
                     else
                         arr(k).(fname) = val(k);
+                    end
+                end
+            end
+            arr = arr(:);
+        end
+
+        function arr = mergeCellStructs(cells)
+            % Объекты JSON с разными ключами — vertcat нельзя, собираем по union полей.
+            cells = cells(:);
+            n = numel(cells);
+            allFn = {};
+            for k = 1:n
+                allFn = [allFn; fieldnames(cells{k})]; %#ok<AGROW>
+            end
+            allFn = unique(allFn, 'stable');
+            arr(n) = struct();
+            for k = 1:n
+                sk = cells{k};
+                for f = 1:numel(allFn)
+                    fname = allFn{f};
+                    if isfield(sk, fname)
+                        arr(k).(fname) = sk.(fname);
                     end
                 end
             end
