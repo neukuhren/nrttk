@@ -9,7 +9,7 @@ function result = trainNNFromProfile(database, profile, varargin)
     addParameter(p, 'nEpochs', 3000, @isnumeric);
     addParameter(p, 'lr', 0.01, @isnumeric);
     addParameter(p, 'seed', 0, @isnumeric);
-    addParameter(p, 'runLOO', true, @islogical);
+    addParameter(p, 'runLOO', false, @islogical);
     parse(p, varargin{:});
     nHidden = p.Results.nHidden;
     nEpochs = p.Results.nEpochs;
@@ -17,16 +17,17 @@ function result = trainNNFromProfile(database, profile, varargin)
     seed = p.Results.seed;
     runLOO = p.Results.runLOO;
 
-    inpCols = string({profile.data.extrapolation.nnInputs{:}});
-    outCols = string({profile.data.extrapolation.nnOutputs{:}});
+    pr = profileData(profile);
+    inpCols = profileColumns(pr.extrapolation.nnInputs);
+    outCols = profileColumns(pr.extrapolation.nnOutputs);
 
-    X = tableToMatrix(database, inpCols, profile);
-    T = tableToMatrix(database, outCols, profile);
+    X = tableToMatrix(database, inpCols, pr);
+    T = tableToMatrix(database, outCols, pr);
     m = size(X, 1);
-    if m < profile.data.extrapolation.nnMinRows
+    if m < pr.extrapolation.nnMinRows
         error('trainNNFromProfile:TooFewRows', ...
             'Для обучения НН нужно не менее %d строк, в БД %d.', ...
-            profile.data.extrapolation.nnMinRows, m);
+            pr.extrapolation.nnMinRows, m);
     end
 
   % --- Leave-one-out: оценка качества ---
@@ -80,10 +81,46 @@ function result = trainNNFromProfile(database, profile, varargin)
     result = struct('net', net, 'diagnostics', diagnostics);
 end
 
+function d = profileData(profile)
+    if isa(profile, 'nrtkk.MachineProfile')
+        d = profile.data;
+    elseif isstruct(profile) && isfield(profile, 'data')
+        d = profile.data;
+    elseif isstruct(profile)
+        d = profile;
+    else
+        error('trainNNFromProfile:BadProfile', 'Некорректный объект профиля.');
+    end
+end
+
+function cols = profileColumns(raw)
+    if isstring(raw)
+        cols = reshape(string(raw), 1, []);
+        return;
+    end
+    if ischar(raw)
+        cols = string(raw);
+        return;
+    end
+    if iscell(raw)
+        cols = string(raw);
+        return;
+    end
+    if isstruct(raw)
+        if isfield(raw, 'column')
+            cols = string({raw.column});
+        else
+            error('trainNNFromProfile:BadNNCols', 'Неизвестный формат столбцов НН в профиле.');
+        end
+        return;
+    end
+    cols = string(raw);
+end
+
 function M = tableToMatrix(database, cols, profile)
     m = height(database);
     M = nan(m, numel(cols));
-    strategy = profile.data.extrapolation.imputeStrategy;
+    strategy = profile.extrapolation.imputeStrategy;
     for j = 1:numel(cols)
         col = cols(j);
         v = nrtkk.NRTKKDesignSystem.toNumeric(database.(col));
@@ -125,6 +162,23 @@ end
 
 function net = trainMLP(Xtr, Ttr, h, epochs, lr, seed)
     % Стандартизация входов/выходов и обучение MLP (ReLU + MSE).
+    % Веса: W1 [nIn×nHidden], W2 [nHidden×nOut] — без путаницы с транспонированием.
+    Xtr = double(Xtr);
+    Ttr = double(Ttr);
+    if isvector(Ttr)
+        Ttr = Ttr(:);
+    end
+    h = double(h(1));
+    m = size(Xtr, 1);
+  nIn = size(Xtr, 2);
+    nOut = size(Ttr, 2);
+    if m < 2
+        error('trainMLP:TooFewRows', 'Для обучения нужно не менее 2 строк.');
+    end
+    if nIn < 1 || nOut < 1
+        error('trainMLP:BadShape', 'Пустые входы или выходы (nIn=%d, nOut=%d).', nIn, nOut);
+    end
+
     net.xMu = mean(Xtr, 1);
     net.xSig = std(Xtr, 0, 1);
     net.xSig(net.xSig == 0) = 1;
@@ -135,23 +189,21 @@ function net = trainMLP(Xtr, Ttr, h, epochs, lr, seed)
     Tn = (Ttr - net.tMu) ./ net.tSig;
 
     rng(seed);
-    n = size(Xn, 2);
-    m = size(Xn, 1);
-    W1 = randn(h, n) * sqrt(2 / n);
-    b1 = zeros(h, 1);
-    W2 = randn(size(Tn, 2), h) * sqrt(2 / h);
-    b2 = zeros(size(Tn, 2), 1);
+    W1 = randn(nIn, h) * sqrt(2 / nIn);
+    b1 = zeros(1, h);
+    W2 = randn(h, nOut) * sqrt(2 / h);
+    b2 = zeros(1, nOut);
 
     for e = 1:epochs
-        Z1 = Xn * W1' + b1';
+        Z1 = Xn * W1 + repmat(b1, m, 1);
         A1 = max(Z1, 0);
-        Yn = A1 * W2' + b2;
+        Yn = A1 * W2 + repmat(b2, m, 1);
         dY = 2 * (Yn - Tn) / m;
-        dW2 = dY' * A1;
-        db2 = sum(dY, 1)';
-        dZ1 = (dY * W2) .* (Z1 > 0);
-        dW1 = dZ1' * Xn;
-        db1 = sum(dZ1, 1)';
+        dW2 = A1' * dY;
+        db2 = sum(dY, 1);
+        dZ1 = (dY * W2') .* (Z1 > 0);
+        dW1 = Xn' * dZ1;
+        db1 = sum(dZ1, 1);
         W2 = W2 - lr * dW2;
         b2 = b2 - lr * db2;
         W1 = W1 - lr * dW1;
@@ -161,6 +213,7 @@ function net = trainMLP(Xtr, Ttr, h, epochs, lr, seed)
     net.b1 = b1;
     net.W2 = W2;
     net.b2 = b2;
+    net.layout = 'standard_v2';
 end
 
 function Y = predictMLP(net, X)
@@ -169,7 +222,13 @@ function Y = predictMLP(net, X)
         X = X(:)';
     end
     Xn = (X - net.xMu) ./ net.xSig;
-    A1 = max(Xn * net.W1' + net.b1', 0);
-    Yn = A1 * net.W2' + net.b2;
+    if isfield(net, 'layout') && strcmp(net.layout, 'standard_v2')
+        A1 = max(Xn * net.W1 + repmat(net.b1, size(Xn, 1), 1), 0);
+        Yn = A1 * net.W2 + repmat(net.b2, size(Xn, 1), 1);
+    else
+        % Совместимость со старым форматом (W1: h×nIn, W2: nOut×h)
+        A1 = max(Xn * net.W1' + net.b1', 0);
+        Yn = A1 * net.W2' + net.b2';
+    end
     Y = Yn .* net.tSig + net.tMu;
 end

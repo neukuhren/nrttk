@@ -49,7 +49,7 @@ classdef NRTKKDesignSystem < handle
             addParameter(p, 'nEpochs', 3000, @isnumeric);
             addParameter(p, 'lr', 0.01, @isnumeric);
             addParameter(p, 'seed', 0, @isnumeric);
-            addParameter(p, 'runLOO', true, @islogical);
+            addParameter(p, 'runLOO', false, @islogical);
             parse(p, varargin{:});
 
             nRows = height(obj.database);

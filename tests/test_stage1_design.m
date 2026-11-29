@@ -6,7 +6,8 @@ function test_stage1_design()
     dbPath = fullfile(rootDir, 'data', 'stacker_database.csv');
     profilePath = fullfile(rootDir, 'profiles', 'stacker.json');
 
-    sys = nrtkk.NRTKKDesignSystem(dbPath, profilePath);
+    sys = nrtkk.NRTKKDesignSystem(dbPath, profilePath, ...
+        'nEpochs', 200, 'runLOO', false);
     targets = struct('capacity_kg', 1800, 'autonomy_h', 8, ...
         'budget_mln_rub', 2, 'cycle_time_s', 58);
     sys.setTargets(targets);

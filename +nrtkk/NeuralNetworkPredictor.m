@@ -52,8 +52,14 @@ classdef NeuralNetworkPredictor < handle
             X = double(X);
             if isstruct(obj.net) && isfield(obj.net, 'W1')
                 Xn = (X - obj.net.xMu) ./ obj.net.xSig;
-                A1 = max(Xn * obj.net.W1' + obj.net.b1', 0);
-                y = (A1 * obj.net.W2' + obj.net.b2) .* obj.net.tSig + obj.net.tMu;
+                if isfield(obj.net, 'layout') && strcmp(obj.net.layout, 'standard_v2')
+                    A1 = max(Xn * obj.net.W1 + repmat(obj.net.b1, size(Xn, 1), 1), 0);
+                    y = (A1 * obj.net.W2 + repmat(obj.net.b2, size(Xn, 1), 1)) ...
+                        .* obj.net.tSig + obj.net.tMu;
+                else
+                    A1 = max(Xn * obj.net.W1' + obj.net.b1', 0);
+                    y = (A1 * obj.net.W2' + obj.net.b2') .* obj.net.tSig + obj.net.tMu;
+                end
             elseif isa(obj.net, 'network')
                 y = obj.net(X')';
             else
