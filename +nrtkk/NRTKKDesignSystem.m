@@ -159,13 +159,13 @@ classdef NRTKKDesignSystem < handle
             d = zeros(n, 1);
             for i = 1:numel(rf)
                 col = rf(i).column;
-                w = rf(i).weight;
+                w = double(nrtkk.NRTKKDesignSystem.scalarFirst(rf(i).weight));
                 cvals = nrtkk.NRTKKDesignSystem.toNumeric(candidates.(col));
                 cvals(isnan(cvals)) = median(cvals, 'omitnan');
-                if isfield(rf(i), 'inverseCost') && rf(i).inverseCost
+                if isfield(rf(i), 'inverseCost') && nrtkk.NRTKKDesignSystem.flagTrue(rf(i).inverseCost)
                     cvals = 1 ./ (cvals + 1);
                     tval = 1 / (targets.budget_mln_rub + 1);
-                elseif isfield(rf(i), 'inverse') && rf(i).inverse
+                elseif isfield(rf(i), 'inverse') && nrtkk.NRTKKDesignSystem.flagTrue(rf(i).inverse)
                     tname = col;
                     if strcmp(col, 'cost_mln_rub')
                         tname = 'budget_mln_rub';
@@ -196,6 +196,43 @@ classdef NRTKKDesignSystem < handle
                 t0 = (tval - mins) ./ denom;
                 d = d + w * abs(cn - t0);
             end
+        end
+
+        function tf = flagTrue(v)
+            if isempty(v)
+                tf = false;
+                return;
+            end
+            if islogical(v)
+                tf = logical(v(1));
+                return;
+            end
+            if isnumeric(v)
+                tf = v(1) ~= 0;
+                return;
+            end
+            if isstring(v) || ischar(v)
+                s = lower(strtrim(string(v(1))));
+                tf = (s == "true") || (s == "1");
+                return;
+            end
+            if iscell(v)
+                tf = nrtkk.NRTKKDesignSystem.flagTrue(v{1});
+                return;
+            end
+            tf = false;
+        end
+
+        function x = scalarFirst(v)
+            if isempty(v)
+                x = v;
+                return;
+            end
+            if iscell(v)
+                x = v{1};
+                return;
+            end
+            x = v(1);
         end
 
         function vals = toNumeric(col)
