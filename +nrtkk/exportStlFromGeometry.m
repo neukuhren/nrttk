@@ -22,20 +22,26 @@ function info = exportStlFromGeometry(filePath, geo)
         mkdir(folder);
     end
 
+    [V, F] = sanitizeMesh(V, F);
+
     units = 'millimeters';
     wrote = false;
     if exist('stlwrite', 'file') == 2
         try
             TR = triangulation(F, V);
-            stlwrite(filePath, TR);
-            wrote = true;
-        catch
             try
-                stlwrite(filePath, F, V);
-                wrote = true;
-            catch ME
-                error('NRTKK:StlExport', 'stlwrite: %s', ME.message);
+                stlwrite(filePath, TR);
+            catch
+                % R2024b+ / mapping: иногда порядок (TR, filePath).
+                stlwrite(TR, filePath);
             end
+            wrote = true;
+        catch ME
+            % В R2025b stlwrite(F,V) убран — пишем ASCII STL.
+            warning('NRTKK:StlExport', ...
+                'stlwrite по triangulation не удался (%s), резервный ASCII STL.', ME.message);
+            writeAsciiStl(filePath, F, V);
+            wrote = true;
         end
     else
         writeAsciiStl(filePath, F, V);
@@ -49,6 +55,30 @@ function info = exportStlFromGeometry(filePath, geo)
     info.triangleCount = size(F, 1);
     info.wrote = wrote;
     info.geo = model.geo;
+end
+
+function [V, F] = sanitizeMesh(V, F)
+    V = double(V);
+    F = double(F);
+    nv = size(V, 1);
+    if size(F, 2) ~= 3
+        error('NRTKK:StlExport', 'Ожидались треугольные грани 3×N.');
+    end
+    bad = any(~isfinite(V), 2);
+    if any(bad)
+        V(bad, :) = [];
+        keep = all(F <= nv, 2) & all(F >= 1, 2);
+        remap = zeros(nv, 1);
+        remap(~bad) = 1:sum(~bad);
+        F = F(keep, :);
+        F = remap(F);
+        badF = any(F < 1, 2) | any(F > size(V, 1), 2);
+        F(badF, :) = [];
+    else
+        badF = any(F < 1, 2) | any(F > nv, 2) | any(~isfinite(F), 2);
+        F(badF, :) = [];
+    end
+    F = unique(F, 'rows', 'stable');
 end
 
 function writeAsciiStl(filePath, F, V)
