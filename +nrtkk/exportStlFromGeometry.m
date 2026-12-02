@@ -1,5 +1,6 @@
 function info = exportStlFromGeometry(filePath, geo)
 % exportStlFromGeometry — экспорт триангулированной модели в STL (единицы мм).
+% nrttk-stl-v3 — встроенный stlwrite без throw, резерв ASCII STL.
 %
 %   info = exportStlFromGeometry(filePath, geo)
 %   geo — struct с mast_height_mm, fork_length_mm, body_length_mm, body_width_mm.
@@ -25,36 +26,60 @@ function info = exportStlFromGeometry(filePath, geo)
     [V, F] = sanitizeMesh(V, F);
 
     units = 'millimeters';
-    wrote = false;
-    if exist('stlwrite', 'file') == 2
-        try
-            TR = triangulation(F, V);
-            try
-                stlwrite(filePath, TR);
-            catch
-                % R2024b+ / mapping: иногда порядок (TR, filePath).
-                stlwrite(TR, filePath);
-            end
-            wrote = true;
-        catch ME
-            % В R2025b stlwrite(F,V) убран — пишем ASCII STL.
-            warning('NRTKK:StlExport', ...
-                'stlwrite по triangulation не удался (%s), резервный ASCII STL.', ME.message);
-            writeAsciiStl(filePath, F, V);
-            wrote = true;
-        end
-    else
-        writeAsciiStl(filePath, F, V);
+    format = 'ascii_fallback';
+    wroteBuiltin = tryBuiltinStlwrite(filePath, F, V);
+    if wroteBuiltin
         wrote = true;
+        format = 'builtin_stlwrite';
+    else
+        if wroteBuiltin == false && isfile(filePath)
+            delete(filePath);
+        end
+        writeAsciiStl(filePath, F, V);
+        wrote = isfile(filePath);
+        if ~wrote
+            error('NRTKK:StlExport', 'Не удалось записать STL: %s', filePath);
+        end
     end
 
     info = struct();
     info.filePath = filePath;
     info.units = units;
+    info.format = format;
     info.vertexCount = size(V, 1);
     info.triangleCount = size(F, 1);
     info.wrote = wrote;
     info.geo = model.geo;
+end
+
+function ok = tryBuiltinStlwrite(filePath, F, V)
+    % Не бросает исключений (R2025b: stlwrite только triangulation).
+    ok = false;
+    if exist('stlwrite', 'file') ~= 2
+        return;
+    end
+    try
+        TR = triangulation(double(F), double(V));
+    catch
+        return;
+    end
+    if ~isa(TR, 'triangulation')
+        return;
+    end
+    try
+        stlwrite(filePath, TR);
+        ok = isfile(filePath) && dir(filePath).bytes > 0;
+        if ok
+            return;
+        end
+    catch %#ok<CTCH>
+    end
+    try
+        stlwrite(TR, filePath);
+        ok = isfile(filePath) && dir(filePath).bytes > 0;
+    catch %#ok<CTCH>
+        ok = false;
+    end
 end
 
 function [V, F] = sanitizeMesh(V, F)
@@ -82,7 +107,7 @@ function [V, F] = sanitizeMesh(V, F)
 end
 
 function writeAsciiStl(filePath, F, V)
-% Резервный ASCII STL (без встроенного stlwrite, например в CI).
+% Резервный ASCII STL (без встроенного stlwrite, например в CI / R2025b).
     fid = fopen(filePath, 'w');
     if fid < 0
         error('NRTKK:StlExport', 'Не удалось создать файл: %s', filePath);
