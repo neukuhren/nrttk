@@ -25,6 +25,9 @@ function test_stage3_gui_callbacks()
         'nEpochs', 40, 'runLOO', false);
     [cand, res, modeStr] = nrtkk.guiExecuteDesign(sys, targets);
     assert(height(cand) >= 1, 'Нет кандидатов');
+    uiCand = nrtkk.tableToUiCell(cand);
+    assert(all(cellfun(@(c) ischar(c) || isnumeric(c) || islogical(c), uiCand(:))), ...
+        'tableToUiCell: типы для uitable');
     assert(isfield(res.newMachine, 'capacity_kg'), 'Нет newMachine');
     assert(~isempty(modeStr), 'Пустой режим экстраполяции');
 

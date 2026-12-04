@@ -73,7 +73,7 @@ end
 
 function refreshParentUi(st)
     cmp = st.designResult.toComparisonTable(st.profile);
-    set(st.h.uitCompare, 'Data', table2cell(cmp), ...
+    set(st.h.uitCompare, 'Data', nrtkk.tableToUiCell(cmp), ...
         'ColumnName', cmp.Properties.VariableNames);
     geo = nrtkk.StackerGeometry3D.geoFromDesignResult(st.designResult, st.profile);
     keys = {'mast_height_mm', 'fork_length_mm', 'body_length_mm', 'body_width_mm'};
