@@ -334,11 +334,12 @@ function create_NRTKK_GUI()
             st.designResult = res;
             setState(st);
 
+            candCols = nrtkk.databaseColumnLabelsRu(st.profile, cand.Properties.VariableNames);
             set(st.h.uitCand, 'Data', nrtkk.tableToUiCell(cand), ...
-                'ColumnName', cand.Properties.VariableNames);
+                'ColumnName', candCols);
             cmp = res.toComparisonTable(st.profile);
             set(st.h.uitCompare, 'Data', nrtkk.tableToUiCell(cmp), ...
-                'ColumnName', cmp.Properties.VariableNames);
+                'ColumnName', nrtkk.DesignResult.comparisonTableColumnLabels());
 
             aName = string(res.analog.name);
             nName = string(res.newMachine.name);
@@ -451,7 +452,7 @@ function create_NRTKK_GUI()
             setState(st);
             cmp = res.toComparisonTable(st.profile);
             set(st.h.uitCompare, 'Data', nrtkk.tableToUiCell(cmp), ...
-                'ColumnName', cmp.Properties.VariableNames);
+                'ColumnName', nrtkk.DesignResult.comparisonTableColumnLabels());
             set(st.h.status, 'String', lcl(st.langPack, st.currentLang, ...
                 'statusSensors', file));
             applyGeometryFromDesignResult(res);
@@ -489,6 +490,11 @@ function create_NRTKK_GUI()
             return;
         end
         try
+            diagTitle = st.profile.data.plotLabels.nnDiagnosticsTitleRu;
+            oldFigs = findall(0, 'Type', 'figure', 'Name', diagTitle);
+            if ~isempty(oldFigs)
+                close(oldFigs);
+            end
             nrtkk.plotNNDiagnostics(st.sys.nnDiagnostics, st.profile);
         catch ME
             errordlg(ME.message, lcl(st.langPack, st.currentLang, 'errorDesign'));

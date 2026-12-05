@@ -9,6 +9,8 @@ function fig = plotNNDiagnostics(diagnostics, profile, varargin)
     addParameter(p, 'Show', true, @islogical);
     parse(p, varargin{:});
 
+    kind = predictionKindChar(diagnostics);
+
     if isempty(p.Results.Parent)
         fig = figure('Name', profile.data.plotLabels.nnDiagnosticsTitleRu, ...
             'Color', 'w', 'NumberTitle', 'off');
@@ -19,23 +21,62 @@ function fig = plotNNDiagnostics(diagnostics, profile, varargin)
 
     tl = tiledlayout(fig, 1, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
     title(tl, string(profile.data.plotLabels.nnDiagnosticsTitleRu));
+    subtitle(tl, predictionSubtitle(kind, diagnostics));
+
+    outLbl = outputLabelsRu(profile, diagnostics.outputColumns);
 
     ax1 = nexttile(tl, 1);
-    plotRmseBars(ax1, diagnostics);
+    plotRmseBars(ax1, diagnostics, outLbl, kind);
 
     ax2 = nexttile(tl, 2);
-    plotScatterActualPred(ax2, diagnostics);
+    plotScatterActualPred(ax2, diagnostics, outLbl, kind);
 
     ax3 = nexttile(tl, 3);
-    plotPerModelBars(ax3, diagnostics);
+    plotPerModelBars(ax3, diagnostics, kind);
 
     if p.Results.Show
         drawnow;
     end
 end
 
-function plotRmseBars(ax, diagnostics)
-% plotRmseBars — сравнение RMSE сети и наивной модели по выходам.
+function kind = predictionKindChar(diagnostics)
+    if isfield(diagnostics, 'predictionKind') && ~isempty(diagnostics.predictionKind)
+        kind = char(diagnostics.predictionKind);
+    else
+        kind = 'loo';
+    end
+end
+
+function s = predictionSubtitle(kind, diagnostics)
+    n = diagnostics.nRows;
+    switch kind
+        case 'in_sample'
+            s = sprintf('In-sample: прогноз обученной сети на %d строках БД (без кросс-валидации).', n);
+        case 'kfold'
+            s = sprintf('10-fold кросс-валидация (БД %d строк, LOO не используется).', n);
+        otherwise
+            s = sprintf('Leave-one-out кросс-валидация по %d строкам БД.', n);
+    end
+end
+
+function labels = outputLabelsRu(profile, cols)
+    if isstring(cols)
+        cols = cellstr(cols);
+    end
+    metrics = profile.data.compareMetrics;
+    labels = cell(size(cols));
+    for i = 1:numel(cols)
+        key = cols{i};
+        idx = find(strcmp({metrics.column}, key), 1);
+        if ~isempty(idx)
+            labels{i} = char(metrics(idx).labelRu);
+        else
+            labels{i} = key;
+        end
+    end
+end
+
+function plotRmseBars(ax, diagnostics, outLbl, kind)
     cols = diagnostics.outputColumns;
     nOut = numel(cols);
     x = 1:nOut;
@@ -44,23 +85,28 @@ function plotRmseBars(ax, diagnostics)
     hold(ax, 'on');
     bar(ax, x + w / 2, diagnostics.rmseBase, w, 'FaceColor', [0.85 0.4 0.2]);
     hold(ax, 'off');
-    set(ax, 'XTick', x, 'XTickLabel', cols, 'XTickLabelRotation', 20);
+    set(ax, 'XTick', x, 'XTickLabel', outLbl, 'XTickLabelRotation', 20);
     ylabel(ax, 'RMSE');
-    legend(ax, {'MLP (CV)', 'Наивная (среднее)'}, 'Location', 'best');
+    if strcmp(kind, 'in_sample')
+        nnLeg = 'MLP (обучение)';
+    elseif strcmp(kind, 'kfold')
+        nnLeg = 'MLP (10-fold)';
+    else
+        nnLeg = 'MLP (LOO)';
+    end
+    legend(ax, {nnLeg, 'Наивная (среднее)'}, 'Location', 'best');
     title(ax, 'RMSE по выходам');
     grid(ax, 'on');
 end
 
-function plotScatterActualPred(ax, diagnostics)
-% plotScatterActualPred — точки факт/прогноз (первая целевая переменная).
+function plotScatterActualPred(ax, diagnostics, outLbl, kind)
     actual = diagnostics.actual;
     pred = diagnostics.looPredicted;
-  % Сводный scatter по всем выходам (цвет — номер выхода)
     hold(ax, 'on');
     cmap = lines(size(actual, 2));
     for j = 1:size(actual, 2)
         scatter(ax, actual(:, j), pred(:, j), 36, cmap(j, :), 'filled', ...
-            'DisplayName', diagnostics.outputColumns{j});
+            'DisplayName', outLbl{j});
     end
     lims = [min([actual(:); pred(:)]), max([actual(:); pred(:)])];
     if lims(1) == lims(2)
@@ -69,8 +115,13 @@ function plotScatterActualPred(ax, diagnostics)
     plot(ax, lims, lims, 'k--', 'HandleVisibility', 'off');
     hold(ax, 'off');
     xlabel(ax, 'Факт');
-    ylabel(ax, 'Прогноз (CV)');
-    title(ax, 'Scatter: факт vs прогноз');
+    if strcmp(kind, 'in_sample')
+        ylabel(ax, 'Прогноз (обучение)');
+        title(ax, 'In-sample (обучение)');
+    else
+        ylabel(ax, 'Прогноз (CV)');
+        title(ax, 'Scatter: факт vs прогноз');
+    end
     legend(ax, 'Location', 'best');
     grid(ax, 'on');
     axis(ax, 'equal');
@@ -78,8 +129,7 @@ function plotScatterActualPred(ax, diagnostics)
     ylim(ax, lims);
 end
 
-function plotPerModelBars(ax, diagnostics)
-% plotPerModelBars — горизонтальные бары средней |ошибки| LOO по моделям.
+function plotPerModelBars(ax, diagnostics, kind)
     err = diagnostics.looPredicted - diagnostics.actual;
     meanAbs = mean(abs(err), 2, 'omitnan');
     names = diagnostics.names;
@@ -92,7 +142,13 @@ function plotPerModelBars(ax, diagnostics)
     end
     barh(ax, meanAbs, 'FaceColor', [0.35 0.65 0.45]);
     set(ax, 'YTick', 1:numel(meanAbs), 'YTickLabel', names, 'YDir', 'reverse');
-    xlabel(ax, 'Средняя |ошибка| LOO');
+    if strcmp(kind, 'in_sample')
+        xlabel(ax, 'Средняя |ошибка| (in-sample)');
+    elseif strcmp(kind, 'kfold')
+        xlabel(ax, 'Средняя |ошибка| (10-fold)');
+    else
+        xlabel(ax, 'Средняя |ошибка| LOO');
+    end
     title(ax, 'Ошибка по моделям');
     grid(ax, 'on');
 end

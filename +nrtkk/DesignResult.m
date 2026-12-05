@@ -47,12 +47,20 @@ classdef DesignResult
                     pct(i) = obj.improvementPercent.(col);
                 end
             end
-            t = table(labels, analogVals, newVals, pct, ...
-                'VariableNames', {'metric', 'analog', 'new_machine', 'improvement_pct'});
+            vn = nrtkk.DesignResult.comparisonTableVariableNames();
+            t = table(labels, analogVals, newVals, pct, 'VariableNames', vn);
         end
     end
 
     methods (Static)
+        function vn = comparisonTableVariableNames()
+            vn = {'Метрика', 'Аналог', 'НовоеТС', 'Улучшение_проц'};
+        end
+
+        function colnames = comparisonTableColumnLabels()
+            colnames = {'Метрика', 'Аналог', 'Новое ТС', 'Улучшение, %'};
+        end
+
         function pct = computeImprovement(analogVal, newVal, higherIsBetter)
             if isnan(analogVal) || isnan(newVal) || analogVal == 0
                 pct = 0;

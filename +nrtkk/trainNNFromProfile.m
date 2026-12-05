@@ -32,7 +32,9 @@ function result = trainNNFromProfile(database, profile, varargin)
 
   % --- Leave-one-out: оценка качества ---
     looPred = nan(m, size(T, 2));
+    predictionKind = 'in_sample';
     if runLOO && m <= 120
+        predictionKind = 'loo';
         for i = 1:m
             idx = true(m, 1);
             idx(i) = false;
@@ -40,6 +42,7 @@ function result = trainNNFromProfile(database, profile, varargin)
             looPred(i, :) = predictMLP(neti, X(i, :));
         end
     elseif runLOO
+        predictionKind = 'kfold';
         % На очень больших БД LOO слишком долгий — 10-fold как приближение
         warning('trainNNFromProfile:ApproxCV', ...
             'БД > 120 строк — диагностика по 10-fold вместо LOO.');
@@ -50,6 +53,7 @@ function result = trainNNFromProfile(database, profile, varargin)
     if ~runLOO
         % Для smoke/быстрых тестов — in-sample прогноз финальной сети.
         looPred = predictMLP(net, X);
+        predictionKind = 'in_sample';
     end
 
     errs = looPred - T;
@@ -77,6 +81,7 @@ function result = trainNNFromProfile(database, profile, varargin)
     diagnostics.outputColumns = cellstr(outCols);
     diagnostics.names = names;
     diagnostics.nRows = m;
+    diagnostics.predictionKind = predictionKind;
 
     result = struct('net', net, 'diagnostics', diagnostics);
 end

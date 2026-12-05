@@ -1,5 +1,5 @@
 function fig = plotNewVsAnalog(designResult, profile, varargin)
-% plotNewVsAnalog — рис. 32–34: столбчатый график compareMetrics (аналог vs новое ТС).
+% plotNewVsAnalog — рис. 32–34: compareMetrics (аналог vs новое ТС), своя шкала Y на метрику.
 %
 % varargin: 'Parent', figure; 'Show', logical (default true).
 
@@ -10,21 +10,6 @@ function fig = plotNewVsAnalog(designResult, profile, varargin)
 
     metrics = profile.data.compareMetrics;
     n = numel(metrics);
-    labels = strings(n, 1);
-    aVals = zeros(n, 1);
-    nVals = zeros(n, 1);
-    for i = 1:n
-        col = metrics(i).column;
-        labels(i) = string(metrics(i).labelRu);
-        aVals(i) = nrtkk.LinearExtrapolator.getField(designResult.analog, col);
-        nVals(i) = nrtkk.LinearExtrapolator.getField(designResult.newMachine, col);
-        if isnan(aVals(i))
-            aVals(i) = 0;
-        end
-        if isnan(nVals(i))
-            nVals(i) = 0;
-        end
-    end
 
     if isempty(p.Results.Parent)
         titleStr = profile.data.plotLabels.compareTitleRu;
@@ -34,18 +19,19 @@ function fig = plotNewVsAnalog(designResult, profile, varargin)
         clf(fig);
     end
 
-    ax = axes(fig);
-    x = 1:n;
-    w = 0.36;
-    bar(ax, x - w / 2, aVals, w, 'FaceColor', [0.55 0.55 0.6], 'DisplayName', 'Аналог');
-    hold(ax, 'on');
-    bar(ax, x + w / 2, nVals, w, 'FaceColor', [0.2 0.55 0.35], 'DisplayName', 'Новое ТС');
-    hold(ax, 'off');
-    set(ax, 'XTick', x, 'XTickLabel', cellstr(labels), 'XTickLabelRotation', 25);
-    ylabel(ax, 'Значение');
-    title(ax, string(profile.data.plotLabels.compareTitleRu));
-    legend(ax, 'Location', 'best');
-    grid(ax, 'on');
+    if n <= 4
+        nRows = 2;
+        nCols = 2;
+    elseif mod(n, 4) == 0
+        nRows = n / 4;
+        nCols = 4;
+    else
+        nRows = 4;
+        nCols = 2;
+    end
+
+    tl = tiledlayout(fig, nRows, nCols, 'Padding', 'compact', 'TileSpacing', 'compact');
+    title(tl, string(profile.data.plotLabels.compareTitleRu));
 
     aName = string(designResult.analog.name);
     nName = string(designResult.newMachine.name);
@@ -55,7 +41,34 @@ function fig = plotNewVsAnalog(designResult, profile, varargin)
     if strlength(nName) == 0 || ismissing(nName)
         nName = "НРТТК";
     end
-    subtitle(ax, sprintf('%s → %s', char(aName), char(nName)));
+    subtitle(tl, sprintf('%s → %s', char(aName), char(nName)));
+
+    for i = 1:n
+        col = metrics(i).column;
+        lbl = string(metrics(i).labelRu);
+        aVal = nrtkk.LinearExtrapolator.getField(designResult.analog, col);
+        nVal = nrtkk.LinearExtrapolator.getField(designResult.newMachine, col);
+        if isnan(aVal)
+            aVal = 0;
+        end
+        if isnan(nVal)
+            nVal = 0;
+        end
+
+        ax = nexttile(tl, i);
+        w = 0.36;
+        bar(ax, 1 - w / 2, aVal, w, 'FaceColor', [0.55 0.55 0.6], 'DisplayName', 'Аналог');
+        hold(ax, 'on');
+        bar(ax, 1 + w / 2, nVal, w, 'FaceColor', [0.2 0.55 0.35], 'DisplayName', 'Новое ТС');
+        hold(ax, 'off');
+        set(ax, 'XTick', 1, 'XTickLabel', {''});
+        ylabel(ax, char(lbl), 'FontSize', 8);
+        title(ax, char(lbl), 'FontSize', 9);
+        if i == 1
+            legend(ax, 'Location', 'best', 'FontSize', 7);
+        end
+        grid(ax, 'on');
+    end
 
     if p.Results.Show
         drawnow;
