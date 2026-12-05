@@ -341,6 +341,7 @@ def stage5_static_charts_mod() -> None:
         root / "+nrtkk" / "plotCandidateMetrics.m",
         root / "+nrtkk" / "plotNewVsAnalog.m",
         root / "+nrtkk" / "applyModernization.m",
+        root / "+nrtkk" / "recommendModernization.m",
         root / "+nrtkk" / "openModernizationWindow.m",
         root / "tests" / "test_stage5_acceptance.m",
         root / "docs" / "kompas-import.md",
@@ -367,6 +368,8 @@ def stage5_static_charts_mod() -> None:
     res = (root / "+nrtkk" / "NRTKKGuiResources.m").read_text(encoding="utf-8")
     if "plotCandidates" not in res or "openModernization" not in res:
         fail("Этап 5: NRTKKGuiResources без строк графиков/модернизации")
+    if "modernAuto" not in res:
+        fail("Этап 5: NRTKKGuiResources без modernAuto")
 
     cand_txt = (root / "+nrtkk" / "plotCandidateMetrics.m").read_text(encoding="utf-8")
     if "candidatesTitleRu" not in cand_txt or "targetFields" not in cand_txt:
@@ -380,6 +383,14 @@ def stage5_static_charts_mod() -> None:
     if "modernization" not in mod_txt or "deltaPercent" not in mod_txt:
         fail("Этап 5: applyModernization без правил профиля")
 
+    rec_txt = (root / "+nrtkk" / "recommendModernization.m").read_text(encoding="utf-8")
+    if "rankingDistances" not in rec_txt or "applyModernization" not in rec_txt:
+        fail("Этап 5: recommendModernization без перебора/оценки")
+
+    ow_txt = (root / "+nrtkk" / "openModernizationWindow.m").read_text(encoding="utf-8")
+    if "recommendModernization" not in ow_txt or "modernAuto" not in ow_txt:
+        fail("Этап 5: openModernizationWindow без автоподбора")
+
     smoke = (root / "run_smoke_test.m").read_text(encoding="utf-8")
     if "test_stage5_acceptance" not in smoke:
         fail("run_smoke_test.m не вызывает test_stage5_acceptance")
@@ -391,6 +402,8 @@ def stage5_static_charts_mod() -> None:
     workflow = (root / "docs" / "user-workflow.md").read_text(encoding="utf-8")
     if "create_NRTKK_GUI" not in workflow:
         fail("docs/user-workflow.md без запуска GUI")
+    if "Подобрать автоматически" not in workflow and "автоподбор" not in workflow.lower():
+        fail("docs/user-workflow.md без автоподбора модернизации")
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     if "create_NRTKK_GUI" not in readme:
