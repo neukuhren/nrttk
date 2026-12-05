@@ -277,37 +277,5 @@ classdef NRTKKDesignSystem < handle
                 imp.(col) = nrtkk.DesignResult.computeImprovement(a, n, higher);
             end
         end
-
-        function d = targetFieldsDistance(machine, targets)
-            % Суммарная нормированная дистанция newMachine к 4 целевым полям GUI.
-            pairs = { ...
-                'capacity_kg', 'capacity_kg'; ...
-                'autonomy_h', 'autonomy_h'; ...
-                'cycle_time_s', 'cycle_time_s'; ...
-                'cost_mln_rub', 'budget_mln_rub' ...
-            };
-            d = 0;
-            for i = 1:size(pairs, 1)
-                mCol = pairs{i, 1};
-                tCol = pairs{i, 2};
-                v = nrtkk.LinearExtrapolator.getField(machine, mCol);
-                if ~isfield(targets, tCol)
-                    continue;
-                end
-                tval = double(targets.(tCol));
-                if isnan(v)
-                    v = tval;
-                end
-                mins = min(v, tval);
-                maxs = max(v, tval);
-                denom = maxs - mins;
-                if denom == 0
-                    denom = 1;
-                end
-                vn = (v - mins) ./ denom;
-                t0 = (tval - mins) ./ denom;
-                d = d + abs(vn - t0);
-            end
-        end
     end
 end
